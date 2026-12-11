@@ -15,6 +15,7 @@
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
+      overflow-x: hidden;
     }
     h1 { color: #ffd700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
     .form-box {
@@ -25,6 +26,7 @@
       max-width: 400px;
       box-sizing: border-box;
       margin-bottom: 30px;
+      position: relative;
     }
     input, textarea, button {
       width: 100%;
@@ -57,6 +59,7 @@
       padding: 15px;
       border-radius: 10px;
       word-break: break-word;
+      animation: fadeIn 0.5s ease;
     }
     .card-header {
       font-size: 14px;
@@ -66,6 +69,62 @@
       justify-content: space-between;
     }
     .card-time { font-size: 12px; color: #aaa; }
+
+    /* 信件飛出動畫樣式 */
+    .flying-letter {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 64px;
+      pointer-events: none;
+      z-index: 9999;
+      filter: drop-shadow(0 0 18px rgba(255, 215, 0, 0.8));
+      animation: flyToSky 1.6s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+    }
+    .toast-msg {
+      position: fixed;
+      top: 25%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 215, 0, 0.95);
+      color: #1a1a2e;
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 16px;
+      box-shadow: 0 4px 20px rgba(255, 215, 0, 0.5);
+      z-index: 9999;
+      pointer-events: none;
+      animation: toastFade 2.2s ease forwards;
+    }
+
+    @keyframes flyToSky {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 0%) scale(0.5) rotate(-10deg);
+      }
+      25% {
+        opacity: 1;
+        transform: translate(-50%, -40%) scale(1.2) rotate(5deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(120px, -380px) scale(0.3) rotate(25deg);
+      }
+    }
+
+    @keyframes toastFade {
+      0% { opacity: 0; transform: translate(-50%, 10px); }
+      20% { opacity: 1; transform: translate(-50%, 0); }
+      80% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -15px); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
@@ -102,6 +161,26 @@
       }
     }
 
+    function playSendAnimation() {
+      // 建立飛出的信封元素
+      const letter = document.createElement('div');
+      letter.className = 'flying-letter';
+      letter.innerText = '✉️';
+      document.body.appendChild(letter);
+
+      // 建立提示文字
+      const toast = document.createElement('div');
+      toast.className = 'toast-msg';
+      toast.innerText = '✨ 願望已寄往星空！';
+      document.body.appendChild(toast);
+
+      // 動畫結束後自動移除 DOM 元素
+      setTimeout(() => {
+        letter.remove();
+        toast.remove();
+      }, 2200);
+    }
+
     async function submitWish() {
       const name = document.getElementById('nameInput').value.trim();
       const wish = document.getElementById('wishInput').value.trim();
@@ -109,7 +188,7 @@
 
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
-      btn.innerText = '傳送中...';
+      btn.innerText = '寄出中...';
 
       try {
         await fetch(API_URL, {
@@ -120,6 +199,9 @@
           },
           body: JSON.stringify({ name, wish })
         });
+
+        // 觸發信件飛出動畫
+        playSendAnimation();
 
         document.getElementById('wishInput').value = '';
         btn.disabled = false;
