@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>線上許願牆</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #fff;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    h1 { color: #ffd700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
+    .form-box {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 400px;
+      box-sizing: border-box;
+      margin-bottom: 30px;
+    }
+    input, textarea, button {
+      width: 100%;
+      margin-bottom: 12px;
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      box-sizing: border-box;
+      font-size: 16px;
+    }
+    button {
+      background: #ffd700;
+      color: #1a1a2e;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover { background: #ffea75; }
+    button:disabled { background: #888; cursor: not-allowed; }
+    .wall {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 15px;
+      width: 100%;
+      max-width: 900px;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 215, 0, 0.3);
+      padding: 15px;
+      border-radius: 10px;
+      word-break: break-word;
+    }
+    .card-header {
+      font-size: 14px;
+      color: #ffd700;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .card-time { font-size: 12px; color: #aaa; }
+  </style>
+</head>
+<body>
+
+  <h1>✨ 星空許願牆 ✨</h1>
+
+  <div class="form-box">
+    <input type="text" id="nameInput" placeholder="你的暱稱（選填）">
+    <textarea id="wishInput" rows="3" placeholder="寫下你的願望..." required></textarea>
+    <button id="submitBtn" onclick="submitWish()">送出願望</button>
+  </div>
+
+  <div class="wall" id="wishWall">載入願望中...</div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxz8Meb2uZ5tuYEWIrHx8DLoeiPQSU9RB4pR251eUjtUqhgp7JtO1feFqcuB9n2Adqq/exec';
+
+    async function loadWishes() {
+      try {
+        const res = await fetch(API_URL);
+        const wishes = await res.json();
+        const wall = document.getElementById('wishWall');
+        wall.innerHTML = wishes.map(item => `
+          <div class="card">
+            <div class="card-header">
+              <span>${escapeHtml(item.name)}</span>
+              <span class="card-time">${item.time}</span>
+            </div>
+            <div>${escapeHtml(item.wish)}</div>
+          </div>
+        `).join('');
+      } catch (err) {
+        document.getElementById('wishWall').innerText = '讀取失敗，請重新整理。';
+      }
+    }
+
+    async function submitWish() {
+      const name = document.getElementById('nameInput').value.trim();
+      const wish = document.getElementById('wishInput').value.trim();
+      if (!wish) return alert('請輸入願望內容！');
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerText = '傳送中...';
+
+      await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ name, wish })
+      });
+
+      document.getElementById('wishInput').value = '';
+      btn.disabled = false;
+      btn.innerText = '送出願望';
+      loadWishes();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    loadWishes();
+  </script>
+</body>
+</html>
